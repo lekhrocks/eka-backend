@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty name="service" source="spring.application.name" defaultValue="eka-backend"/>
+
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- Standard trace context from Micrometer / Spring Boot Actuator -->
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+            <!-- EKA business context — populated by ChatService, SearchController,
+                 IngestionConsumer before each unit of work -->
+            <includeMdcKeyName>userId</includeMdcKeyName>
+            <includeMdcKeyName>conversationId</includeMdcKeyName>
+            <includeMdcKeyName>intent</includeMdcKeyName>
+            <includeMdcKeyName>tokensUsed</includeMdcKeyName>
+            <includeMdcKeyName>latencyMs</includeMdcKeyName>
+            <includeMdcKeyName>cacheHit</includeMdcKeyName>
+            <includeMdcKeyName>kafkaOffset</includeMdcKeyName>
+            <!-- Service name tag -->
+            <customFields>{"service":"${service}"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- Dev: human-readable console alongside JSON for local runs -->
+    <springProfile name="dev">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{HH:mm:ss.SSS} %-5level [%X{traceId}] %logger{36} - %msg%n</pattern>
+            </encoder>
+        </appender>
+        <root level="DEBUG">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="!dev">
+        <root level="INFO">
+            <appender-ref ref="JSON"/>
+        </root>
+    </springProfile>
+</configuration>

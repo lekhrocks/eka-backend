@@ -1,0 +1,16 @@
+# Local dev profile — disables external services so the app starts without API keys
+eka:
+  rate-limiting:
+    enabled: false
+  kafka:
+    listener:
+      auto-startup: false
+spring:
+  kafka:
+    listener:
+      auto-startup: false
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.ollama.OllamaAutoConfiguration
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+      - org.springframework.ai.autoconfigure.anthropic.AnthropicAutoConfiguration

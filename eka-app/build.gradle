@@ -1,0 +1,36 @@
+plugins {
+    id 'org.springframework.boot'
+}
+
+bootJar {
+    enabled        = true
+    mainClass      = 'com.eka.EkaApplication'
+    archiveFileName = 'eka-backend.jar'
+}
+
+// Keep jar enabled so dependent modules can access resources (Flyway migrations)
+jar {
+    enabled = true
+    archiveClassifier = 'plain'
+}
+
+dependencies {
+    implementation project(':eka-web')
+    implementation project(':eka-chat')
+    implementation project(':eka-retrieval')
+    implementation project(':eka-ingestion')
+    implementation project(':eka-embedding')
+    implementation project(':eka-auth')
+    implementation project(':eka-common')
+
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.flywaydb:flyway-core'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
+    implementation 'net.logstash.logback:logstash-logback-encoder:8.1'
+
+    // Distributed tracing — Micrometer bridge + OTLP exporter for Jaeger
+    implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+    implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
+}

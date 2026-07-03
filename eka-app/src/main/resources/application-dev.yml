@@ -1,0 +1,40 @@
+# ============================================================
+# EKA — Development profile overrides
+# Activated with: --spring.profiles.active=dev
+# ============================================================
+
+spring:
+  jpa:
+    show-sql: true
+    properties:
+      hibernate.format_sql: true
+
+  # Flyway auto-creates the schema on first run locally
+  flyway:
+    enabled: true
+
+logging:
+  level:
+    root:           DEBUG
+    com.eka:        DEBUG
+    org.springframework.web:    DEBUG
+    org.springframework.kafka:  INFO   # Kafka is verbose at DEBUG — keep at INFO
+    org.hibernate.SQL:          DEBUG
+
+# 100 % trace sampling locally — see every span in Jaeger
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+
+# Point at local Jaeger all-in-one (docker-compose.observability.yml)
+otel:
+  exporter:
+    otlp:
+      endpoint: http://localhost:4318
+
+eka:
+  rate-limiting:
+    enabled: false       # No rate limiting during local development
+  context:
+    token-budget: 4000   # Smaller budget keeps local LLM calls cheap
