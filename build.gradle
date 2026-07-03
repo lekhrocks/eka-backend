@@ -1,0 +1,100 @@
+import org.springframework.boot.gradle.tasks.bundling.BootJar
+
+plugins {
+    id 'org.springframework.boot' version '3.5.0' apply false
+    id 'io.spring.dependency-management' version '1.1.5' apply false
+    id 'org.owasp.dependencycheck' version '11.1.1'
+    id 'jacoco'
+}
+
+allprojects {
+    repositories {
+        mavenCentral()
+        maven { url 'https://repo.spring.io/milestone' }
+    }
+}
+
+dependencyCheck {
+    failBuildOnCVSS = 7
+    suppressionFile = file("${rootDir}/config/dependency-check-suppressions.xml")
+    analyzers {
+        assemblyEnabled = false
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'io.spring.dependency-management'
+    apply plugin: 'jacoco'
+
+    group   = 'com.eka'
+    version = '1.0.0'
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(25)
+        }
+    }
+
+    repositories {
+        mavenCentral()
+        maven { url 'https://repo.spring.io/milestone' }
+    }
+
+    dependencyManagement {
+        imports {
+            mavenBom 'org.springframework.boot:spring-boot-dependencies:3.5.0'
+            mavenBom 'org.springframework.ai:spring-ai-bom:1.0.0-M5'
+        }
+    }
+
+    dependencies {
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    }
+
+    tasks.withType(BootJar).configureEach {
+        enabled = false
+    }
+    jar {
+        enabled = true
+    }
+}
+
+// Aggregate coverage — tests are in eka-test but exercise code across all modules.
+// This gives a single merged view and enforces the threshold at the project level.
+def modulesWithSources = subprojects.findAll { !it.sourceSets.main.allSource.files.isEmpty() }
+
+tasks.register('jacocoAggregateReport', JacocoReport) {
+    dependsOn subprojects.test + subprojects.collect { it.tasks.findByName('integrationTest') }.findAll { it != null }
+    additionalSourceDirs.setFrom files(modulesWithSources.sourceSets.main.allSource.srcDirs)
+    sourceDirectories.setFrom files(modulesWithSources.sourceSets.main.allSource.srcDirs)
+    classDirectories.setFrom files(modulesWithSources.sourceSets.main.output)
+    executionData.setFrom fileTree(rootDir).include("**/build/jacoco/*.exec")
+
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
+
+tasks.register('jacocoCoverageVerification', JacocoCoverageVerification) {
+    dependsOn jacocoAggregateReport
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.75
+                counter = 'LINE'
+            }
+        }
+    }
+    sourceDirectories.setFrom files(modulesWithSources.sourceSets.main.allSource.srcDirs)
+    classDirectories.setFrom files(modulesWithSources.sourceSets.main.output)
+    executionData.setFrom fileTree(rootDir).include("**/build/jacoco/*.exec")
+}
+
+tasks.register('check') {
+    dependsOn jacocoCoverageVerification
+}
