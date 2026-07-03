@@ -1,0 +1,13 @@
+rootProject.name = 'eka-backend'
+
+include(
+    'eka-app',
+    'eka-web',
+    'eka-chat',
+    'eka-retrieval',
+    'eka-ingestion',
+    'eka-embedding',
+    'eka-auth',
+    'eka-common',
+    'eka-test'
+)
