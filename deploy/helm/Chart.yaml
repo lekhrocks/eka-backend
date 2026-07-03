@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eka-backend
+description: Engineering Knowledge Assistant — Backend
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

@@ -1,0 +1,38 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/org/eka-backend
+  tag: latest
+  pullPolicy: IfNotPresent
+
+resources:
+  requests: { cpu: 500m, memory: 1Gi }
+  limits:   { cpu: 2,    memory: 2Gi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+service:
+  type: ClusterIP
+  port: 8080
+
+env:
+  DB_HOST:           postgres-service
+  REDIS_HOST:        redis-service
+  KAFKA_BOOTSTRAP:   kafka-service:9092
+  TRACING_SAMPLE_RATE: "0.1"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger-collector:4318
+
+secrets:
+  OPENAI_API_KEY:       ""
+  ANTHROPIC_API_KEY:    ""
+  GOOGLE_CLIENT_ID:     ""
+  GOOGLE_CLIENT_SECRET: ""
+  GITHUB_CLIENT_ID:     ""
+  GITHUB_CLIENT_SECRET: ""
+  JWT_PRIVATE_KEY:      ""
+  JWT_PUBLIC_KEY:       ""
+  COHERE_API_KEY:       ""
