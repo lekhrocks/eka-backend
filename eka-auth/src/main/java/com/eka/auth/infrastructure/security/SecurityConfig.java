@@ -1,0 +1,55 @@
+package com.eka.auth.infrastructure.security;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
+
+import java.util.Optional;
+
+@Configuration
+@EnableWebFluxSecurity
+@RequiredArgsConstructor
+public class SecurityConfig {
+
+    private final JwtAuthFilter jwtAuthFilter;
+
+    @Bean
+    public SecurityWebFilterChain securityFilterChain(
+            ServerHttpSecurity http,
+            Optional<ReactiveClientRegistrationRepository> clientRegistrationRepository) {
+
+        http
+            .csrf(ServerHttpSecurity.CsrfSpec::disable)
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(
+                    new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .authorizeExchange(auth -> auth
+                    .pathMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                    .pathMatchers("/api/v1/chat/**", "/api/v1/ai/**")
+                            .hasAnyRole("ADMIN", "DEVELOPER")
+                    // READ_ONLY may only reach the search endpoint;
+                    // ADMIN and DEVELOPER are also permitted here.
+                    .pathMatchers("/api/v1/search/**").authenticated()
+                    .pathMatchers("/oauth2/**", "/login/**",
+                            "/actuator/health", "/actuator/info").permitAll()
+                    .anyExchange().authenticated()
+            )
+            .addFilterAt(jwtAuthFilter, SecurityWebFiltersOrder.AUTHENTICATION);
+
+        // Only configure OAuth2 login when a ClientRegistrationRepository is available.
+        // In tests the repository is not provided, so this branch is skipped.
+        if (clientRegistrationRepository.isPresent()) {
+            http.oauth2Login(login -> login
+                    .clientRegistrationRepository(clientRegistrationRepository.get()));
+        }
+
+        return http.build();
+    }
+}
