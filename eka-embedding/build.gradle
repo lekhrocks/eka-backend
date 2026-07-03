@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(':eka-common')
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
+    implementation 'org.springframework.ai:spring-ai-openai-spring-boot-starter'
+}
