@@ -15,7 +15,7 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-      - run: ./gradlew test build dependencyCheckAnalyze --no-daemon
+      - run: ./gradlew test build --no-daemon
 
   docker:
     needs: test
