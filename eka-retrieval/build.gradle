@@ -1,0 +1,6 @@
+dependencies {
+    implementation project(':eka-common')
+    implementation project(':eka-embedding')
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'com.cohere:cohere-java:1.+'
+}
