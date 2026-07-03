@@ -1,0 +1,50 @@
+spring:
+  # allow-bean-definition-overriding is intentionally absent: @Primary and
+  # @ConditionalOnMissingBean on mocks make it unnecessary, and keeping it
+  # would mask accidental duplicate bean registrations.
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-client-id
+            client-secret: test-client-secret
+          github:
+            client-id: test-client-id
+            client-secret: test-client-secret
+
+spring.ai:
+  # OpenAI auto-configuration is excluded below; blank key documents intent.
+  openai:
+    api-key:
+  # Anthropic is also excluded so no real HTTP client is created.
+  # MockLlmAdapter (@Primary) handles all LLM calls in tests.
+  anthropic:
+    api-key:
+
+spring.autoconfigure.exclude:
+  - org.springframework.ai.autoconfigure.ollama.OllamaAutoConfiguration
+  - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+  - org.springframework.ai.autoconfigure.anthropic.AnthropicAutoConfiguration
+
+eka:
+  jwt:
+    # RSA key pair is generated programmatically at test startup by
+    # TestJwtKeyInitializer, which writes the PEM strings into the
+    # Environment before any bean reads these properties.
+    # This avoids committing private keys to source control.
+    private-key: ${TEST_JWT_PRIVATE_KEY:#{null}}
+    public-key:  ${TEST_JWT_PUBLIC_KEY:#{null}}
+    ttl-hours: 24
+  rate-limiting:
+    enabled: false
+  cohere:
+    api-key: test-key
+  llm:
+    active-provider: anthropic
