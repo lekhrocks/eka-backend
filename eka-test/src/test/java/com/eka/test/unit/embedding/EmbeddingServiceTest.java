@@ -26,7 +26,8 @@ class EmbeddingServiceTest {
 
     @Test void returnsCachedEmbedding() {
         when(cache.get(anyString())).thenReturn(Mono.just(new float[]{0.1f, 0.2f}));
-        var svc = new EmbeddingService(cache, openAi, "openai");
+        var svc = new EmbeddingService(cache, "openai");
+        svc.setOpenAiAdapter(openAi);
         assertArrayEquals(new float[]{0.1f, 0.2f}, svc.embed("test"));
         verify(openAi, never()).embed(anyString());
     }
@@ -35,7 +36,8 @@ class EmbeddingServiceTest {
         when(cache.get(anyString())).thenReturn(Mono.empty());
         when(openAi.embed(anyString())).thenReturn(new float[]{0.3f, 0.4f});
         when(cache.set(anyString(), any())).thenReturn(Mono.empty().then());
-        var svc = new EmbeddingService(cache, openAi, "openai");
+        var svc = new EmbeddingService(cache, "openai");
+        svc.setOpenAiAdapter(openAi);
         assertEquals(0.3f, svc.embed("new text")[0]);
         verify(openAi).embed("new text");
     }
@@ -45,7 +47,8 @@ class EmbeddingServiceTest {
         when(cache.get(anyString())).thenReturn(Mono.empty());
         when(openAi.embed(anyString())).thenReturn(vec);
         when(cache.set(anyString(), any())).thenReturn(Mono.empty().then());
-        var svc = new EmbeddingService(cache, openAi, "openai");
+        var svc = new EmbeddingService(cache, "openai");
+        svc.setOpenAiAdapter(openAi);
         svc.embed("cache me");
         verify(cache).set(anyString(), eq(vec));
     }
