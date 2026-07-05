@@ -33,17 +33,19 @@ import java.util.Optional;
 @ConditionalOnMissingBean(LlmPort.class)
 public class LlmAdapter implements LlmPort {
 
-    @Value("${eka.llm.active-provider:anthropic}")
-    private String defaultProvider;
-
+    private final String defaultProvider;
     private final Map<String, ChatClient> clients = new HashMap<>();
     private ChatClient fallbackClient;
 
     @Autowired
-    public LlmAdapter(ChatClient.Builder defaultBuilder,
+    public LlmAdapter(
+            @Value("${eka.llm.active-provider:anthropic}") String defaultProvider,
+            ChatClient.Builder defaultBuilder,
                       @Autowired(required = false) Optional<OpenAiChatModel> openAiModel,
                       @Autowired(required = false) Optional<AnthropicChatModel> anthropicModel,
                       @Autowired(required = false) Optional<OllamaChatModel> ollamaModel) {
+
+        this.defaultProvider = defaultProvider;
 
         openAiModel.ifPresent(m -> {
             clients.put("openai", ChatClient.builder(m).build());

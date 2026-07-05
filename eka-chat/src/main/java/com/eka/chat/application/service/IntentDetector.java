@@ -4,9 +4,9 @@ import com.eka.common.domain.enums.Intent;
 import com.eka.common.domain.port.LlmPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -30,26 +30,26 @@ public class IntentDetector {
             "\\b(document|manual|guide|readme|explain|what is|summary|describe)\\b",
             Pattern.CASE_INSENSITIVE);
 
-    public Intent detect(String message) {
-        if (LOG_PATTERN.matcher(message).find()) return Intent.LOG_ANALYSIS;
-        if (API_PATTERN.matcher(message).find()) return Intent.API_QUERY;
-        if (CODE_PATTERN.matcher(message).find()) return Intent.CODE_QUERY;
-        if (ARCHITECTURE_PATTERN.matcher(message).find()) return Intent.ARCHITECTURE_QUERY;
-        if (DOC_PATTERN.matcher(message).find()) return Intent.DOCUMENT_QA;
+    public Mono<Intent> detect(String message) {
+        if (LOG_PATTERN.matcher(message).find())        return Mono.just(Intent.LOG_ANALYSIS);
+        if (API_PATTERN.matcher(message).find())       return Mono.just(Intent.API_QUERY);
+        if (CODE_PATTERN.matcher(message).find())      return Mono.just(Intent.CODE_QUERY);
+        if (ARCHITECTURE_PATTERN.matcher(message).find()) return Mono.just(Intent.ARCHITECTURE_QUERY);
+        if (DOC_PATTERN.matcher(message).find())       return Mono.just(Intent.DOCUMENT_QA);
         return detectWithLlm(message);
     }
 
-    // ponytail: synchronous block() for a 1-shot ~200ms classification call
-    private Intent detectWithLlm(String message) {
+    // ponytail: LLM classification is async-flow composed up the call chain (no .block())
+    private Mono<Intent> detectWithLlm(String message) {
         String system = "Classify the following software engineering query into exactly one: " +
                 "CODE_QUERY, API_QUERY, ARCHITECTURE_QUERY, LOG_ANALYSIS, DOCUMENT_QA, GENERAL. " +
                 "Reply with only the intent name.";
-        try {
-            String result = llmPort.stream(system, message)
-                    .collectList().block().stream().collect(Collectors.joining());
-            return Intent.valueOf(result.trim().toUpperCase());
-        } catch (Exception e) {
-            return Intent.GENERAL;
-        }
+        return llmPort.stream(system, message)
+                .collectList()
+                .map(tokens -> Intent.valueOf(String.join("", tokens).trim().toUpperCase()))
+                .onErrorResume(e -> {
+                    // LLM failure → downgrade to GENERAL; regex path already tried above
+                    return Mono.just(Intent.GENERAL);
+                });
     }
 }
