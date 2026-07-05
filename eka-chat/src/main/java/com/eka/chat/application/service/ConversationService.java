@@ -39,8 +39,45 @@ public class ConversationService {
                 .build());
     }
 
+    /**
+     * Persist a full chat exchange (user message + assistant message + citations)
+     * in a single transaction. Creates the conversation lazily on first exchange.
+     * Returns the assistant {@link Message}.
+     */
+    @Transactional
+    public Message persistChatExchange(UUID conversationId, UUID userId, String title,
+                                        String userContent, String assistantContent,
+                                        String citationsJson, Integer tokensUsed, Integer latencyMs) {
+        if (!conversationRepository.existsById(conversationId)) {
+            createConversation(userId, title);
+        }
+        addMessage(conversationId, "user", userContent, null, null, null);
+        return addMessage(conversationId, "assistant", assistantContent,
+                citationsJson, tokensUsed, latencyMs);
+    }
+
     public List<Message> getMessages(UUID conversationId) {
         return messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
+    }
+
+    @Transactional
+    public Conversation forkConversation(UUID originalId, int atMessageIndex, UUID userId) {
+        List<Message> allMessages = messageRepository.findByConversationIdOrderByCreatedAtAsc(originalId);
+        int bound = Math.min(atMessageIndex, allMessages.size());
+        Conversation fork = createConversation(userId, "Fork of " + originalId);
+        UUID forkId = fork.getId();
+        for (int i = 0; i < bound; i++) {
+            Message m = allMessages.get(i);
+            messageRepository.save(Message.builder()
+                    .conversationId(forkId)
+                    .role(m.getRole())
+                    .content(m.getContent())
+                    .citations(m.getCitations())
+                    .tokensUsed(m.getTokensUsed())
+                    .latencyMs(m.getLatencyMs())
+                    .build());
+        }
+        return fork;
     }
 
     public List<Conversation> listByUserId(UUID userId) {

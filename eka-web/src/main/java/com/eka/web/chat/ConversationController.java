@@ -7,7 +7,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
@@ -29,6 +31,14 @@ public class ConversationController {
     @GetMapping("/{id}")
     public List<Message> get(@PathVariable UUID id) {
         return conversationService.getMessages(id);
+    }
+
+    @PostMapping("/{id}/fork")
+    public Conversation fork(@PathVariable UUID id,
+                             @RequestParam(defaultValue = "0") int atMessageIndex,
+                             Principal principal) {
+        return conversationService.forkConversation(id, atMessageIndex,
+                UUID.fromString(principal.getName()));
     }
 
     @DeleteMapping("/{id}")

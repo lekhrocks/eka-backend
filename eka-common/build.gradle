@@ -6,4 +6,5 @@ dependencies {
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
     implementation 'io.projectreactor:reactor-core'
     implementation 'jakarta.validation:jakarta.validation-api'
+    implementation 'com.knuddels:jtokkit:1.1.0'
 }

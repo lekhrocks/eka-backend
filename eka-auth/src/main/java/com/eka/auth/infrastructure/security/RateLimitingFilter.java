@@ -2,6 +2,9 @@ package com.eka.auth.infrastructure.security;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.core.Authentication;
+
+import java.util.List;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -24,12 +27,18 @@ public class RateLimitingFilter implements WebFilter {
         if (!exchange.getRequest().getURI().getPath().startsWith("/api/")) {
             return chain.filter(exchange);
         }
+        String path = exchange.getRequest().getURI().getPath();
         return exchange.getPrincipal()
-                .map(p -> p.getName())
-                .defaultIfEmpty("anonymous")
-                .flatMap(userId -> {
-                    String path = exchange.getRequest().getURI().getPath();
-                    return rateLimitChecker.isAllowed(userId, path)
+                .defaultIfEmpty(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "anonymous", null, List.of()))
+                .flatMap(p -> {
+                    String userId = p.getName();
+                    Authentication auth = p instanceof Authentication a ? a : null;
+                    String role = auth != null ? auth.getAuthorities().stream()
+                            .findFirst()
+                            .map(a -> a.getAuthority().replace("ROLE_", ""))
+                            .orElse("READ_ONLY") : "READ_ONLY";
+                    return rateLimitChecker.isAllowed(userId, path, role)
                             .flatMap(allowed -> {
                                 if (!allowed) {
                                     exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
