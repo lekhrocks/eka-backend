@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(':eka-common')
+    implementation 'org.springframework.boot:spring-boot-starter-data-neo4j'
+    implementation 'io.projectreactor:reactor-core'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+}

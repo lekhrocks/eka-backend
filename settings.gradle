@@ -9,5 +9,6 @@ include(
     'eka-embedding',
     'eka-auth',
     'eka-common',
-    'eka-test'
+    'eka-test',
+    'eka-graph'
 )
