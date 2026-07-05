@@ -7,12 +7,14 @@ import com.eka.test.support.TestJwtKeyInitializer;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.env.Environment;
 
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 class JwtServiceTest {
 
@@ -23,7 +25,8 @@ class JwtServiceTest {
         jwtService = new JwtService(
                 TestJwtKeyInitializer.getPrivateKeyPem(),
                 TestJwtKeyInitializer.getPublicKeyPem(),
-                24L);
+                24L,
+                mock(Environment.class));
     }
 
     @Test

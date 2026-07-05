@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.env.Environment;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import static org.mockito.Mockito.mock;
@@ -40,10 +41,17 @@ public class TestBeansConfig {
 
     @Bean
     @Primary
-    public JwtService jwtService() {
+    public Environment environment() {
+        return mock(Environment.class);
+    }
+
+    @Bean
+    @Primary
+    public JwtService jwtService(Environment environment) {
         return new JwtService(
                 TestJwtKeyInitializer.getPrivateKeyPem(),
                 TestJwtKeyInitializer.getPublicKeyPem(),
-                24L);
+                24L,
+                environment);
     }
 }

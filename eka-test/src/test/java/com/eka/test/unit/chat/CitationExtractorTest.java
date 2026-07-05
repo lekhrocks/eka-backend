@@ -26,13 +26,13 @@ class CitationExtractorTest {
     }
 
     @Test
-    void noMarkersReturnsAllChunks() {
+    void noMarkersReturnsEmpty() {
         var chunks = List.of(
             new ChunkResult(UUID.randomUUID(), "content a", 0.9, Map.of("filePath", "/a.java")),
             new ChunkResult(UUID.randomUUID(), "content b", 0.8, Map.of("filePath", "/b.java"))
         );
         var citations = extractor.extract("Just some text without markers", chunks);
-        assertEquals(2, citations.size());
+        assertTrue(citations.isEmpty());
     }
 
     @Test

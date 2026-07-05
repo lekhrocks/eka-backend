@@ -16,9 +16,14 @@ import java.security.spec.X509EncodedKeySpec;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 @Service
 public class JwtService {
+
+    private static final String ISSUER = "eka-backend";
+    private static final String AUDIENCE = "eka-client";
 
     private final PrivateKey privateKey;
     private final PublicKey publicKey;
@@ -27,11 +32,16 @@ public class JwtService {
     public JwtService(
             @Value("${eka.jwt.private-key:#{null}}") String privateKeyPem,
             @Value("${eka.jwt.public-key:#{null}}") String publicKeyPem,
-            @Value("${eka.jwt.ttl-hours:24}") long ttlHours) {
+            @Value("${eka.jwt.ttl-hours:24}") long ttlHours,
+            Environment environment) {
         if (privateKeyPem != null && publicKeyPem != null
                 && !privateKeyPem.isBlank() && !publicKeyPem.isBlank()) {
             this.privateKey = parsePrivateKey(privateKeyPem);
             this.publicKey = parsePublicKey(publicKeyPem);
+        } else if (environment.acceptsProfiles(Profiles.of("prod"))) {
+            throw new IllegalStateException(
+                    "JWT private/public keys not configured in prod profile. "
+                    + "Set eka.jwt.private-key and eka.jwt.public-key.");
         } else {
             // ponytail: ephemeral dev keys when none configured — OK for dev, not for prod
             var gen = ephemeralKeyPair();
@@ -54,6 +64,8 @@ public class JwtService {
     public String sign(User user) {
         Instant now = Instant.now();
         return Jwts.builder()
+                .issuer(ISSUER)
+                .audience().add(AUDIENCE).and()
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole().name())
@@ -66,6 +78,8 @@ public class JwtService {
     public Claims validate(String token) {
         return Jwts.parser()
                 .verifyWith(publicKey)
+                .requireIssuer(ISSUER)
+                .requireAudience(AUDIENCE)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

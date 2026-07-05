@@ -22,9 +22,8 @@ import java.util.regex.Pattern;
  *   3. CitationExtractor scans the answer for "[N]" patterns and returns
  *      only the chunks that were actually cited — not the full retrieved set.
  *
- * If no inline references are found the extractor falls back to returning
- * citations for all provided chunks (pre-existing behaviour), so callers
- * never receive an empty citation list for a non-empty answer.
+ * If no inline references are found the extractor returns an empty list,
+ * so callers can distinguish "no citations used" from "citations available".
  */
 @Component
 public class CitationExtractor {
@@ -53,9 +52,9 @@ public class CitationExtractor {
             }
         }
 
-        // Fall back to all chunks if the LLM cited nothing explicitly
+        // If the LLM cited nothing explicitly, return empty — don't fabricate citations
         if (cited.isEmpty()) {
-            return allCitations(chunks);
+            return List.of();
         }
 
         List<Citation> citations = new ArrayList<>();
@@ -63,10 +62,6 @@ public class CitationExtractor {
             citations.add(toCitation(entry.getValue()));
         }
         return citations;
-    }
-
-    private List<Citation> allCitations(List<ChunkResult> chunks) {
-        return chunks.stream().map(this::toCitation).toList();
     }
 
     private Citation toCitation(ChunkResult c) {

@@ -2,7 +2,9 @@ package com.eka.auth.infrastructure.security;
 
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
@@ -14,6 +16,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtAuthFilter implements WebFilter {
@@ -33,7 +36,7 @@ public class JwtAuthFilter implements WebFilter {
         try {
             Claims claims = jwtService.validate(token);
             String userId = claims.getSubject();
-            String role = claims.get("role", String.class);
+            String role = claims.get("role", String.class).trim().toUpperCase();
 
             var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
             var authentication = new UsernamePasswordAuthenticationToken(
@@ -43,8 +46,9 @@ public class JwtAuthFilter implements WebFilter {
                     .contextWrite(ReactiveSecurityContextHolder
                             .withAuthentication(authentication));
         } catch (Exception e) {
-            // Token invalid — proceed without auth (will be caught by SecurityConfig rules)
-            return chain.filter(exchange);
+            log.warn("Invalid JWT: {}...", token.substring(0, Math.min(token.length(), 20)));
+            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+            return exchange.getResponse().setComplete();
         }
     }
 }
