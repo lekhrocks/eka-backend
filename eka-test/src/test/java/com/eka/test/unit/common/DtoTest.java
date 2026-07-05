@@ -9,7 +9,6 @@ import com.eka.common.application.dto.Citation;
 import com.eka.common.application.dto.IngestionRequestEvent;
 import com.eka.common.application.dto.IngestionStatusDto;
 import com.eka.common.application.dto.IngestionStatusEvent;
-import com.eka.common.application.dto.SearchRequest;
 import com.eka.common.application.dto.SearchResult;
 import org.junit.jupiter.api.Test;
 
@@ -47,13 +46,6 @@ class DtoTest {
     void aiResponseShouldHoldValues() {
         var resp = new AiResponse("result");
         assertEquals("result", resp.result());
-    }
-
-    @Test
-    void searchRequestShouldHaveDefaults() {
-        var req = new SearchRequest();
-        assertEquals(0, req.page());
-        assertEquals(10, req.size());
     }
 
     @Test

@@ -15,17 +15,22 @@ public class CodeAwareSplitter {
     private static final int MAX_CHUNK_SIZE = 2000;
     private static final int OVERLAP = 256;
 
+    // ponytail: regex-based boundary detection — upgrade to tree-sitter if false-positive rate grows
     private static final Map<String, Pattern> FUNCTION_PATTERNS = Map.of(
             "java", Pattern.compile(
-                    "(?m)^\\s*(public|private|protected|static|final|abstract|synchronized|native)\\s+.*\\("),
+                    "(?m)^\\s*(public|private|protected|static|final|abstract|synchronized|native|sealed)\\s+.*\\(|" +
+                    "^\\s*record\\s+\\w+|^\\s*(default|static)\\s+.*\\("),
             "typescript", Pattern.compile(
                     "(?m)^\\s*(export\\s+)?(function|const\\s+\\w+\\s*=\\s*(async\\s*)?\\(|" +
-                    "async\\s+function|public|private|protected\\s+.*\\(|\\w+\\s*\\([^)]*\\)\\s*\\{)"),
+                    "async\\s+function|(public|private|protected|readonly|abstract|static)\\s+.*\\(|" +
+                    "@\\w+|\\w+\\s*=\\s*\\([^)]*\\)\\s*=>|\\w+\\s*\\([^)]*\\)\\s*\\{)"),
             "javascript", Pattern.compile(
                     "(?m)^\\s*(function\\s+|const\\s+\\w+\\s*=\\s*(async\\s*)?\\(|" +
-                    "async\\s+function|export\\s+(default\\s+)?(function|const))"),
+                    "async\\s+function|export\\s+(default\\s+)?(function|const)|" +
+                    "\\w+\\s*=\\s*\\([^)]*\\)\\s*=>)"),
             "python", Pattern.compile(
-                    "(?m)^\\s*(def\\s+|async\\s+def\\s+|class\\s+)")
+                    "(?m)^\\s*(def\\s+|async\\s+def\\s+|class\\s+|" +
+                    "@\\w+|\\w+\\s*=\\s*lambda\\s+)")
     );
 
     public boolean supports(String language) {

@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,11 +22,17 @@ import java.util.Map;
 public class CohereRerankingAdapter implements RerankingPort {
 
     private final String apiKey;
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final String model;
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public CohereRerankingAdapter(@Value("${eka.cohere.api-key:}") String apiKey) {
+    public CohereRerankingAdapter(
+            @Value("${eka.cohere.api-key:}") String apiKey,
+            @Value("${eka.cohere.rerank-model:rerank-english-v3.0}") String model) {
         this.apiKey = apiKey;
+        this.model = model;
     }
 
     @Override
@@ -33,7 +40,7 @@ public class CohereRerankingAdapter implements RerankingPort {
         if (apiKey.isEmpty() || candidates.isEmpty()) return candidates;
         try {
             Map<String, Object> body = new LinkedHashMap<>();
-            body.put("model", "rerank-english-v3.0");
+            body.put("model", model);
             body.put("query", query);
             body.put("top_n", Math.min(topK, candidates.size()));
             body.put("documents", candidates.stream().map(c -> Map.of("text", c.content())).toList());
@@ -43,6 +50,7 @@ public class CohereRerankingAdapter implements RerankingPort {
                     .uri(URI.create("https://api.cohere.com/v2/rerank"))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(10))
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
 

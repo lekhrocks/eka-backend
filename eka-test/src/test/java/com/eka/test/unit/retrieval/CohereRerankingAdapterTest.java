@@ -14,12 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CohereRerankingAdapterTest {
 
     @Test void returnsCandidatesWhenNoKey() {
-        var result = new CohereRerankingAdapter("").rerank("query",
+        var result = new CohereRerankingAdapter("", "rerank-english-v3.0").rerank("query",
             List.of(new ChunkResult(UUID.randomUUID(), "content", 0.5, Map.of())), 5);
         assertEquals(1, result.size());
     }
 
     @Test void returnsEmptyWhenNoCandidates() {
-        assertTrue(new CohereRerankingAdapter("some-key").rerank("query", List.of(), 5).isEmpty());
+        assertTrue(new CohereRerankingAdapter("some-key", "rerank-english-v3.0").rerank("query", List.of(), 5).isEmpty());
     }
 }
