@@ -16,6 +16,7 @@ public class MetadataEnricher {
             chunk.setLanguage(document.getLanguage());
             if (document.getRepository() != null) chunk.setRepository(document.getRepository());
             if (document.getApiName() != null) chunk.setApiName(document.getApiName());
+            if (document.getTeamName() != null) chunk.setTeamName(document.getTeamName());
         });
         return chunks;
     }

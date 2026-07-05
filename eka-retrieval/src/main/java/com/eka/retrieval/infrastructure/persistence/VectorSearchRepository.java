@@ -21,21 +21,18 @@ public interface VectorSearchRepository extends JpaRepository<DocumentChunk, UUI
             @Param("topK") int topK);
 
     /**
-     * Filtered cosine ANN search.
-     * The filter fragment is built by {@code MetadataFilterBuilder} and
-     * appended after the base WHERE 1=1 clause (e.g. " AND repository = ?").
-     *
-     * Note: Spring Data does not support dynamic native WHERE clauses via
-     * @Query + SpEL for arbitrary SQL fragments, so callers that need filters
-     * use {@link com.eka.retrieval.application.service.RetrievalService#semanticSearchFiltered}
-     * which executes a native query through EntityManager directly.
-     *
-     * This overload is kept for simple single-filter cases via JPQL named params.
+     * Filtered cosine ANN search. repository/language/branch/section are nullable;
+     * a null parameter widens that dimension. fileType and tags are not supported
+     * here (fileType lives on the parent document; tags need array binding) — logged
+     * as unsupported in RetrievalService rather than silently dropped.
      */
     @Query(value = """
             SELECT * FROM document_chunks
             WHERE (:repository IS NULL OR repository = :repository)
               AND (:language   IS NULL OR language   = :language)
+              AND (:branch     IS NULL OR branch     = :branch)
+              AND (:section    IS NULL OR section    = :section)
+              AND (:teamName  IS NULL OR team_name  = :teamName)
             ORDER BY embedding <=> :embedding::vector
             LIMIT :topK
             """, nativeQuery = true)
@@ -43,5 +40,8 @@ public interface VectorSearchRepository extends JpaRepository<DocumentChunk, UUI
             @Param("embedding")   String embedding,
             @Param("topK")        int    topK,
             @Param("repository")  String repository,
-            @Param("language")    String language);
+            @Param("language")    String language,
+            @Param("branch")      String branch,
+            @Param("section")     String section,
+            @Param("teamName")    String teamName);
 }

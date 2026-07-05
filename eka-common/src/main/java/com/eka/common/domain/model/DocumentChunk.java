@@ -52,6 +52,9 @@ public class DocumentChunk {
     @Column(name = "api_name")
     private String apiName;
 
+    @Column(name = "team_name")
+    private String teamName;
+
     private String service;
     private String version;
     private String owner;

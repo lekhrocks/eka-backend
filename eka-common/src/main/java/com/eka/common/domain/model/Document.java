@@ -49,6 +49,9 @@ public class Document {
     @Column(name = "api_name")
     private String apiName;
 
+    @Column(name = "team_name")
+    private String teamName;
+
     @Column(columnDefinition = "text")
     private String content;
 

@@ -17,13 +17,38 @@ import java.util.List;
  */
 public class MetadataFilterBuilder {
 
+    private final String repository;
+    private final String language;
+    private final String branch;
+    private final String section;
+    private final String fileType;
+    private final List<String> tags;
+    private final String teamName;
     private final String sql;
     private final List<Object> params;
 
-    private MetadataFilterBuilder(String sql, List<Object> params) {
-        this.sql    = sql;
-        this.params = params;
+    private MetadataFilterBuilder(String repository, String language, String branch,
+                                   String section, String fileType, List<String> tags,
+                                   String teamName, String sql, List<Object> params) {
+        this.repository = repository;
+        this.language   = language;
+        this.branch     = branch;
+        this.section    = section;
+        this.fileType   = fileType;
+        this.tags       = tags;
+        this.teamName   = teamName;
+        this.sql        = sql;
+        this.params     = params;
     }
+
+    /** Typed accessors — the source of truth for filtered queries. */
+    public String   repository() { return repository; }
+    public String   language()   { return language; }
+    public String   branch()     { return branch; }
+    public String   section()    { return section; }
+    public String   fileType()   { return fileType; }
+    public List<String> tags()  { return tags; }
+    public String   teamName()  { return teamName; }
 
     /** The SQL fragment to append after the base WHERE / ORDER BY clause. */
     public String sql()    { return sql; }
@@ -43,6 +68,7 @@ public class MetadataFilterBuilder {
         private String  section;
         private String  fileType;
         private List<String> tags;
+        private String  teamName;
 
         public Builder repository(String v) { this.repository = v; return this; }
         public Builder language(String v)   { this.language   = v; return this; }
@@ -50,6 +76,7 @@ public class MetadataFilterBuilder {
         public Builder section(String v)    { this.section    = v; return this; }
         public Builder fileType(String v)   { this.fileType   = v; return this; }
         public Builder tags(List<String> v) { this.tags       = v; return this; }
+        public Builder teamName(String v)   { this.teamName   = v; return this; }
 
         public MetadataFilterBuilder build() {
             List<String> clauses = new ArrayList<>();
@@ -65,9 +92,10 @@ public class MetadataFilterBuilder {
                 clauses.add("tags @> ?::text[]");
                 params.add("{" + String.join(",", tags) + "}");
             }
+            if (notBlank(teamName))   { clauses.add("team_name = ?"); params.add(teamName); }
 
             String sql = clauses.isEmpty() ? "" : " AND " + String.join(" AND ", clauses);
-            return new MetadataFilterBuilder(sql, params);
+            return new MetadataFilterBuilder(repository, language, branch, section, fileType, tags, teamName, sql, params);
         }
 
         private static boolean notBlank(String s) { return s != null && !s.isBlank(); }

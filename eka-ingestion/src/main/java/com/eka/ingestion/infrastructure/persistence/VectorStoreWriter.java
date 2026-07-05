@@ -29,11 +29,11 @@ public class VectorStoreWriter {
                     INSERT INTO document_chunks
                         (id, document_id, content, embedding, chunk_index,
                          repository, branch, file_path, language, section,
-                         api_name, service, version, owner, tags, created_at)
+                         api_name, team_name, service, version, owner, tags, created_at)
                     VALUES
                         (:id, :documentId, :content, :embedding::vector, :chunkIndex,
                          :repository, :branch, :filePath, :language, :section,
-                         :apiName, :service, :version, :owner, :tags, now())
+                         :apiName, :teamName, :service, :version, :owner, :tags, now())
                     ON CONFLICT (id) DO UPDATE SET
                         content    = EXCLUDED.content,
                         embedding  = EXCLUDED.embedding,
@@ -44,6 +44,7 @@ public class VectorStoreWriter {
                         language   = EXCLUDED.language,
                         section    = EXCLUDED.section,
                         api_name   = EXCLUDED.api_name,
+                        team_name  = EXCLUDED.team_name,
                         service    = EXCLUDED.service,
                         version    = EXCLUDED.version,
                         owner      = EXCLUDED.owner,
@@ -60,6 +61,7 @@ public class VectorStoreWriter {
                     .setParameter("language", chunk.getLanguage())
                     .setParameter("section", chunk.getSection())
                     .setParameter("apiName", chunk.getApiName())
+                    .setParameter("teamName", chunk.getTeamName())
                     .setParameter("service", chunk.getService())
                     .setParameter("version", chunk.getVersion())
                     .setParameter("owner", chunk.getOwner())
