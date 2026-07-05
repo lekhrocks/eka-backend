@@ -7,6 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EmbeddingAdaptersTest {
     @Test void voyageAdapterReturnsEmptyOnNoKey() {
-        assertEquals(0, new VoyageEmbeddingAdapter("").embed("test").length);
+        assertEquals(0, new VoyageEmbeddingAdapter("", "voyage-3-large").embed("test").block().length);
     }
 }
