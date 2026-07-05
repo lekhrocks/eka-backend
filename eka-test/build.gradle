@@ -35,6 +35,7 @@ dependencies {
     testImplementation project(':eka-ingestion')
     testImplementation project(':eka-web')
     testImplementation project(':eka-app')
+    testImplementation project(':eka-graph')
 
     // Spring Boot test slice + Reactor
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
