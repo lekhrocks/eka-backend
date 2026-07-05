@@ -55,7 +55,7 @@ spring:
             client-secret: ${GITHUB_CLIENT_SECRET}
 
 spring.neo4j:
-  uri: ${NEO4J_URI:}
+  uri: ${NEO4J_URI:bolt://localhost:7687}
   authentication:
     username: ${NEO4J_USERNAME:neo4j}
     password: ${NEO4J_PASSWORD:password}
@@ -80,7 +80,7 @@ eka:
     enabled: true
     default-limit: 100
     window-seconds: 60
-    limits: ${RATE_LIMIT_LIMITS:{ADMIN: 500, DEVELOPER: 100, READ_ONLY: 30}}
+    limits: '${RATE_LIMIT_LIMITS:{ADMIN: 500, DEVELOPER: 100, READ_ONLY: 30}}'
   jwt:
     private-key: ${JWT_PRIVATE_KEY:#{null}}
     public-key: ${JWT_PUBLIC_KEY:#{null}}

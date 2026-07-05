@@ -62,7 +62,18 @@ services:
 #      VOYAGE_API_KEY:       ${VOYAGE_API_KEY:-}
 #      TRACING_SAMPLE_RATE:  "0.1"
 
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/password
+    ports:
+      - "7474:7474"   # Browser UI
+      - "7687:7687"   # Bolt protocol
+    volumes:
+      - neo4jdata:/data
+
 volumes:
   pgdata:
   redisdata:
   kafkadata:
+  neo4jdata:

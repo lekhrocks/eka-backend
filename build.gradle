@@ -36,6 +36,14 @@ subprojects {
         }
     }
 
+    compileJava {
+        options.compilerArgs << '-parameters'
+    }
+
+    compileTestJava {
+        options.compilerArgs << '-parameters'
+    }
+
     repositories {
         mavenCentral()
         maven { url 'https://repo.spring.io/milestone' }
