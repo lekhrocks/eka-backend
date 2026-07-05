@@ -12,33 +12,38 @@ public interface FtsSearchRepository extends JpaRepository<DocumentChunk, UUID> 
 
     /** Unfiltered full-text search using the GIN index. */
     @Query(value = """
-            SELECT dc.id FROM document_chunks dc
+            SELECT * FROM document_chunks dc
             WHERE to_tsvector('english', dc.content) @@ plainto_tsquery('english', :query)
             ORDER BY ts_rank(to_tsvector('english', dc.content),
                              plainto_tsquery('english', :query)) DESC
             LIMIT :topK
             """, nativeQuery = true)
-    List<UUID> findTopKIdsByFts(
+    List<DocumentChunk> findTopKByFts(
             @Param("query") String query,
             @Param("topK")  int    topK);
 
     /**
-     * Filtered full-text search — includes the most common metadata predicates
-     * as nullable parameters so a single query handles both filtered and
-     * unfiltered cases without dynamic SQL.
+     * Filtered full-text search — nullable params widen each dimension.
+     * fileType/tags unsupported (parent/column-array) — logged not dropped.
      */
     @Query(value = """
-            SELECT dc.id FROM document_chunks dc
+            SELECT * FROM document_chunks dc
             WHERE to_tsvector('english', dc.content) @@ plainto_tsquery('english', :query)
               AND (:repository IS NULL OR dc.repository = :repository)
               AND (:language   IS NULL OR dc.language   = :language)
+              AND (:branch     IS NULL OR dc.branch     = :branch)
+              AND (:section    IS NULL OR dc.section    = :section)
+              AND (:teamName  IS NULL OR dc.team_name  = :teamName)
             ORDER BY ts_rank(to_tsvector('english', dc.content),
                              plainto_tsquery('english', :query)) DESC
             LIMIT :topK
             """, nativeQuery = true)
-    List<UUID> findTopKIdsByFtsFiltered(
+    List<DocumentChunk> findTopKByFtsFiltered(
             @Param("query")      String query,
             @Param("topK")       int    topK,
             @Param("repository") String repository,
-            @Param("language")   String language);
+            @Param("language")   String language,
+            @Param("branch")     String branch,
+            @Param("section")    String section,
+            @Param("teamName")   String teamName);
 }

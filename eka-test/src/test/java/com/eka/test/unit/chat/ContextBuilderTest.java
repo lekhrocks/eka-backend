@@ -23,13 +23,14 @@ class ContextBuilderTest {
     @Test
     void buildWithChunksIncludesSources() {
         var chunk = new ChunkResult(UUID.randomUUID(), "some content", 0.5, Map.of("filePath", "Test.java"));
-        String result = builder.build(List.of(chunk), List.of());
+        String result = builder.build(List.of(chunk), List.of()).block();
+        assertNotNull(result);
         assertTrue(result.contains("Test.java"));
     }
 
     @Test
     void buildWithEmptyChunks() {
-        String result = builder.build(List.of(), List.of());
+        String result = builder.build(List.of(), List.of()).block();
         assertNotNull(result);
         assertFalse(result.isBlank());
     }
@@ -61,7 +62,7 @@ class ContextBuilderTest {
             Message.builder().role("user").content("Q11").build(),
             Message.builder().role("assistant").content("A11").build()
         );
-        String result = builder.build(chunks, history);
-        assertTrue(result.contains("Summary") || result.contains("summary"));
+        String result = builder.build(chunks, history).block();
+        assertTrue(result.contains("summary") || result.contains("Summary"));
     }
 }

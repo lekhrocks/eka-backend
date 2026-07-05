@@ -11,21 +11,25 @@ public class LlmRouter {
 
     private final String defaultProvider;
     private final Map<String, String> overrides;
+    private final Map<String, String> userOverrides;
 
     public LlmRouter(
             @Value("${eka.llm.routing.default:anthropic}") String defaultProvider,
-            @Value("#{${eka.llm.routing.overrides:{:}}}") Map<String, String> overrides) {
+            @Value("#{${eka.llm.routing.overrides:{:}}}") Map<String, String> overrides,
+            @Value("#{${eka.llm.user-overrides:{:}}}") Map<String, String> userOverrides) {
         this.defaultProvider = defaultProvider;
         this.overrides = overrides;
+        this.userOverrides = userOverrides;
     }
 
-    public String selectProvider(Intent intent, int estimatedComplexity) {
-        if (overrides.containsKey(intent.name())) {
-            return overrides.get(intent.name());
+    public String selectProvider(Intent intent) {
+        return overrides.getOrDefault(intent.name(), defaultProvider);
+    }
+
+    public String selectProvider(Intent intent, String userId) {
+        if (userId != null && userOverrides.containsKey(userId)) {
+            return userOverrides.get(userId);
         }
-        if (intent == Intent.GENERAL && estimatedComplexity < 200) {
-            return "openai";
-        }
-        return defaultProvider;
+        return selectProvider(intent);
     }
 }
