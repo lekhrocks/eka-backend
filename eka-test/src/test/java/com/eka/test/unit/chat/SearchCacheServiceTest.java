@@ -1,6 +1,7 @@
 package com.eka.test.unit.chat;
 
 import com.eka.chat.infrastructure.cache.SearchCacheService;
+import com.eka.common.domain.port.EmbeddingPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -19,7 +20,8 @@ class SearchCacheServiceTest {
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     private final ValueOperations<String, String> ops = mock(ValueOperations.class);
     private final ObjectMapper mapper = new ObjectMapper();
-    private final SearchCacheService cache = new SearchCacheService(redis, mapper);
+    private final EmbeddingPort mockEmbedding = mock(EmbeddingPort.class);
+    private final SearchCacheService cache = new SearchCacheService(redis, mapper, mockEmbedding);
 
     @Test
     void cacheMissReturnsEmpty() {
