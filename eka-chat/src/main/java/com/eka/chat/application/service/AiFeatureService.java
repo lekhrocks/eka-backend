@@ -3,9 +3,10 @@ package com.eka.chat.application.service;
 import com.eka.common.domain.port.LlmPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -49,15 +50,15 @@ public class AiFeatureService {
             + "(3) Data flows, (4) External dependencies, (5) Notable patterns or concerns.")
     );
 
-    public String generateArchitecture(String prompt) {
+    public Flux<String> generateArchitecture(String prompt) {
         return call("architecture", prompt);
     }
 
-    public String generateSequenceDiagram(String prompt) {
+    public Flux<String> generateSequenceDiagram(String prompt) {
         return call("sequence-diagram", prompt);
     }
 
-    public String explainApi(String spec, Map<String, String> ctx) {
+    public Flux<String> explainApi(String spec, Map<String, String> ctx) {
         String endpoint = ctx != null ? ctx.getOrDefault("endpoint", "") : "";
         String prompt = endpoint.isBlank()
                 ? "API Spec:\n" + spec
@@ -65,48 +66,51 @@ public class AiFeatureService {
         return call("explain-api", prompt);
     }
 
-    public String generatePostman(String spec, Map<String, String> ctx) {
+    public Flux<String> generatePostman(String spec, Map<String, String> ctx) {
         String baseUrl = ctx != null ? ctx.getOrDefault("baseUrl", "https://api.example.com") : "https://api.example.com";
         String prompt = "Base URL: " + baseUrl + "\n\nAPI Spec:\n" + spec;
         return call("generate-postman", prompt);
     }
 
-    public String summarizeRepo(String prompt, Map<String, String> ctx) {
+    public Flux<String> summarizeRepo(String prompt, Map<String, String> ctx) {
         String repoName = ctx != null ? ctx.getOrDefault("repository", "unknown") : "unknown";
         String fullPrompt = "Repository: " + repoName + "\n\n" + prompt;
         return call("summarize-repo", fullPrompt);
     }
 
-    public String analyzeLogs(String logs, Map<String, String> ctx) {
+    public Flux<String> analyzeLogs(String logs, Map<String, String> ctx) {
         String prompt = "Logs:\n" + logs + "\n\nContext:\n" + (ctx != null ? ctx : Map.of());
         return call("log-analysis", prompt);
     }
 
-    public String generateTests(String code, Map<String, String> ctx) {
+    public Flux<String> generateTests(String code, Map<String, String> ctx) {
         String prompt = "Code:\n" + code + "\n\nContext:\n" + (ctx != null ? ctx : Map.of());
         return call("generate-tests", prompt);
     }
 
-    public String generateClient(String spec, Map<String, String> ctx) {
+    public Flux<String> generateClient(String spec, Map<String, String> ctx) {
         String prompt = "API Spec:\n" + spec + "\n\nLanguage:\n" + (ctx != null ? ctx.get("language") : "java");
         return call("generate-client", prompt);
     }
 
-    public String reviewPr(String title, Map<String, String> ctx) {
+    public Flux<String> reviewPr(String title, Map<String, String> ctx) {
         String diff = ctx != null ? ctx.getOrDefault("diff", "") : "";
         String prompt = "Title: " + title + "\n\nDiff:\n" + diff;
         return call("review-pr", prompt);
     }
 
-    public String compareApis(String specA, String specB) {
+    public Flux<String> compareApis(String specA, String specB) {
         String prompt = "Spec A:\n" + specA + "\n\nSpec B:\n" + specB;
         return call("compare-apis", prompt);
     }
 
-    private String call(String feature, String userMessage) {
+    /** Single-prompt overload for controllers that provide one combined string. */
+    public Flux<String> compareApis(String prompt) {
+        return call("compare-apis", prompt);
+    }
+
+    private Flux<String> call(String feature, String userMessage) {
         String system = SYSTEM_PROMPTS.getOrDefault(feature, "");
-        return llmPort.stream(system, userMessage)
-                .collectList().block().stream()
-                .collect(Collectors.joining());
+        return llmPort.stream(system, userMessage);
     }
 }
