@@ -14,6 +14,7 @@ eka-backend/
 ├── eka-ingestion/  # Document ingestion pipeline via connectors + Kafka
 ├── eka-retrieval/  # Hybrid search (pgvector + FTS) + Cohere reranking
 ├── eka-chat/       # Chat service, LLM routing, intent detection, prompt templates
+├── eka-graph/      # Knowledge graph (Neo4j) — entity extraction, graph traversal RAG
 ├── eka-web/        # REST controllers, exception handling, WebSocket
 └── eka-app/        # Bootable application assembly
 ```

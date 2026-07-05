@@ -172,8 +172,9 @@ Module boundaries enforce separation of concerns and keep the upgrade path to mi
 eka-app  (entry point — wires everything)
   └── eka-web      → eka-chat, eka-retrieval, eka-ingestion, eka-auth, eka-common
         ├── eka-chat      → eka-retrieval, eka-embedding, eka-common
-        ├── eka-retrieval → eka-embedding, eka-common
-        ├── eka-ingestion → eka-embedding, eka-common
+        ├── eka-retrieval → eka-embedding, eka-graph, eka-common
+        ├── eka-ingestion → eka-embedding, eka-graph, eka-common
+        ├── eka-graph     → eka-common
         ├── eka-embedding → eka-common
         └── eka-auth      → eka-common
               └── eka-common  (no dependencies — pure domain)
@@ -299,7 +300,28 @@ com.eka.ingestion/
     └── DlqConsumer.java          — @KafkaListener on eka.ingestion.dlq, logs + alerts
 ```
 
-### 4.7 eka-web
+### 4.7 eka-graph
+
+Knowledge graph module for Graph RAG — extracts entities from code chunks during ingestion, persists them in Neo4j, and traverses relationships during retrieval to enrich search results with related entities.
+
+```
+com.eka.graph/
+├── domain/
+│   ├── model/
+│   │   └── GraphNode.java        — Neo4j @Node entity: label, type (CLASS/FUNCTION/API/IMPORT), relationships
+│   └── port/
+│       └── GraphRepository.java  — Spring Data Neo4j: search, traversal by label/filePath
+├── application/
+│   └── service/
+│       └── EntityExtractor.java  — Regex-based extraction: classes, methods, functions, API endpoints, imports
+│                                  — Relationship inference: EXTENDS, IMPLEMENTS, CALLS
+└── infrastructure/
+    └── GraphAdapter.java          — Implements GraphContextPort: storeEntities(), findRelated(), findRelatedEntities()
+```
+
+Guarded by `eka.graph.enabled: false` — disabled by default. Falls back to no-op when Neo4j is not configured.
+
+### 4.8 eka-web
 
 All REST controllers and SSE endpoints. No business logic — delegates to service modules.
 
@@ -311,18 +333,19 @@ com.eka.web/
 ├── search/
 │   └── SearchController.java     — GET /api/v1/search
 ├── ai/
-│   └── AiFeatureController.java  — POST /api/v1/ai/** (explain-api, generate-tests…)
+│   └── (10 AI feature controllers) — POST /api/v1/ai/**
 ├── admin/
-│   ├── SourceController.java     — CRUD + sync /api/v1/admin/sources
+│   ├── SourceController.java     — CRUD + sync + re-embed /api/v1/admin/sources
 │   ├── UserController.java       — /api/v1/admin/users
-│   └── PromptController.java     — /api/v1/admin/prompts
+│   ├── PromptTemplateController.java
+│   └── FeedbackAdminController.java — GET /api/v1/admin/feedback/stats
 ├── feedback/
 │   └── FeedbackController.java   — POST /api/v1/messages/{id}/feedback
 └── advice/
     └── GlobalExceptionHandler.java — @RestControllerAdvice
 ```
 
-### 4.8 eka-app
+### 4.9 eka-app
 
 Single entry point. No logic — just `@SpringBootApplication` and top-level `application.yml`.
 
@@ -350,6 +373,7 @@ include(
     'eka-retrieval',
     'eka-ingestion',
     'eka-embedding',
+    'eka-graph',
     'eka-auth',
     'eka-common'
 )
@@ -525,7 +549,19 @@ dependencies {
 }
 ```
 
-### 5.10 `eka-web/build.gradle`
+### 5.10 `eka-graph/build.gradle`
+
+```groovy
+dependencies {
+    implementation project(':eka-common')
+    implementation 'org.springframework.boot:spring-boot-starter-data-neo4j'
+    implementation 'io.projectreactor:reactor-core'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+}
+```
+
+### 5.11 `eka-web/build.gradle`
 
 ```groovy
 dependencies {
@@ -1370,9 +1406,11 @@ export function useChatStream() {
 |---|---|---|---|
 | Embedding | `embedding:{sha256}` | 7 days | Never (content-addressed) |
 | Search results | `search:{sha256(query+filters)}` | 10 min | On new ingestion for affected source |
-| Chat history | `chat:{conversationId}:history` | 1 hour | Eviction; DB fallback on miss |
+| Semantic search | `search:semantic:{embedding_hash}` | 10 min | Cosine similarity threshold (0.95) |
+| Chat history | `chat:{conversationId}:history` | 1 hour | DB fallback on miss |
+| Chat response | `chat:{sha256(system+prompt)}` | 30 sec | Eviction |
 | Prompt template | `template:{name}` | 1 hour | On admin update |
-| Rate limit bucket | `ratelimit:{userId}:{endpoint}` | 1 min | Auto-expire |
+| Rate limit bucket | `ratelimit:{userId}:{sha256(path)}` | 1 min | Auto-expire |
 
 Rate limit defaults: 30 req/min for `/chat`, 60 req/min for `/search`.
 
@@ -1800,6 +1838,15 @@ engineering-knowledge-assistant/
 │   ├── eka-chat/                        RAG orchestration, LLM streaming
 │   │   ├── build.gradle
 │   │   └── src/main/java/com/eka/chat/
+│   │
+│   ├── eka-graph/                       Knowledge graph (Neo4j)
+│   │   ├── build.gradle
+│   │   └── src/main/java/com/eka/graph/
+│   │       ├── domain/
+│   │       │   ├── model/GraphNode.java
+│   │       │   └── port/GraphRepository.java
+│   │       ├── application/service/EntityExtractor.java
+│   │       └── infrastructure/GraphAdapter.java
 │   │
 │   ├── eka-ingestion/                   Kafka consumer, connectors, pipeline
 │   │   ├── build.gradle

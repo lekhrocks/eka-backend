@@ -55,6 +55,12 @@ flowchart LR
         EmbedSvc[Embedding Service]
     end
 
+    subgraph "Knowledge Graph"
+        GraphAdapter[Graph Adapter]
+        EntityExt[Entity Extractor]
+        Neo4j[(Neo4j)]
+    end
+
     SourceCtrl --> |"POST /:id/sync"| IngPub
     IngPub --> |"IngestionRequestEvent"| ReqTopic
     ReqTopic --> IngCon
@@ -74,6 +80,9 @@ flowchart LR
     EmbedSvc --> VecWriter
     VecWriter --> PG
     
+    IngCon --> GraphAdapter
+    GraphAdapter --> EntityExt
+    GraphAdapter --> Neo4j
     IngCon --> StatusPub
     StatusPub --> StatusTopic
     
@@ -185,6 +194,29 @@ flowchart TD
 | **CodeAwareSplitter**    | 2000 chars | 256 chars | Regex-based function/method boundary detection; fallback to character   |
 | **HeadingAwareSplitter** | 1600 chars | 200 chars | Splits on `#` - `####` ATX headings; heading prepended as section label |
 | **Character fallback**   | 2048 chars | 256 chars | Recursive sliding window                                                |
+
+---
+
+## Graph RAG Entity Storage
+
+After chunk embedding and pgvector upsert, the ingestion consumer calls `GraphContextPort.storeEntities()` to extract and persist entities in Neo4j.
+
+### Flow
+
+```
+VectorStoreWriter.upsert(enriched)
+         │
+         ▼
+for each chunk:
+  GraphContextPort.storeEntities(chunkId, content, filePath, repository)
+         │
+         ├── EntityExtractor.extract() → List<GraphNode>
+         ├── graphRepository.save()    → Neo4j KnowledgeNode
+         ├── EntityExtractor.inferRelationships() → List<Relation>
+         └── graphRepository.save(source→target RELATES_TO)
+```
+
+Enabled when `eka.graph.enabled: true` (default: false). Disabled instances use a no-op fallback.
 
 ---
 

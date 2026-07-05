@@ -49,6 +49,12 @@ flowchart TB
         MetaFilter[Metadata Filter Builder]
     end
 
+    subgraph "eka-graph [Knowledge Graph]"
+        GraphAdapter[Graph Adapter]
+        EntityExtractor[Entity Extractor]
+        Neo4j[(Neo4j)]
+    end
+
     subgraph "eka-ingestion [Ingestion Pipeline]"
         ConnFactory[Connector Factory]
         GitHub[GitHub Connector]
@@ -147,11 +153,15 @@ flowchart TB
     KafkaCon --> Enricher
     KafkaCon --> EmbedSvc
     KafkaCon --> VecWriter
+    KafkaCon --> GraphAdapter
+    GraphAdapter --> EntityExtractor
+    GraphAdapter --> Neo4j
     Kafka --> KafkaDLQ
 
     VecWriter --> PG
     VectorSearch --> PG
     FtsSearch --> PG
+    Retrieve -.-> GraphAdapter
     ConvSvc --> PG
     EmbedCache --> Redis
     CacheSvc --> Redis
@@ -184,6 +194,7 @@ flowchart LR
     Chat[eka-chat<br/>Chat & AI Features]
     Retrieval[eka-retrieval<br/>Search & Reranking]
     Ingestion[eka-ingestion<br/>Source Connectors & Chunking]
+    Graph[eka-graph<br/>Knowledge Graph]
     Embedding[eka-embedding<br/>Vector Embeddings]
     Auth[eka-auth<br/>OAuth2 & JWT]
     Common[eka-common<br/>Shared Domain]
@@ -211,7 +222,12 @@ flowchart LR
     Retrieval --> Common
 
     Ingestion --> Embedding
+    Ingestion --> Graph
     Ingestion --> Common
+
+    Retrieval --> Graph
+
+    Graph --> Common
 
     Embedding --> Common
 
@@ -286,3 +302,4 @@ The schema is versioned with Flyway in `eka-app/src/main/resources/db/migration/
 - `V4__add_document_metadata.sql` — Additional document columns
 - `V5__reranker_signals.sql` — Relevance feedback table
 - `V6__source_teams.sql` — Multi-tenant team access
+- `V7__add_team_name_to_chunks.sql` — Team name on document_chunks for tenant isolation

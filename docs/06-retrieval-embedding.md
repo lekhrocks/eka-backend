@@ -28,6 +28,10 @@ flowchart TB
         end
     end
 
+    subgraph "eka-graph"
+        GA[GraphAdapter<br/>Neo4j traversal]
+    end
+
     subgraph "eka-embedding"
         ES[EmbeddingService]
     end
@@ -35,6 +39,7 @@ flowchart TB
     subgraph "Infrastructure"
         PG[(PostgreSQL + pgvector)]
         Redis[(Redis)]
+        Neo4j[(Neo4j)]
     end
 
     subgraph "External"
@@ -101,6 +106,14 @@ sequenceDiagram
         end
         
         RS->>RS: Merge via RRF<br/>1.0 / (60 + rank_vector) +<br/>1.0 / (60 + rank_fts)
+        
+        opt Graph augmentation
+            RS->>GA: findRelatedEntities(filePath)
+            GA->>Neo4j: MATCH (n)-[:RELATES_TO]->(related)
+            Neo4j-->>GA: Related node labels
+            GA-->>RS: List<String> entities
+            RS->>RS: Augment ChunkResult.metadata
+        end
         
         opt Reranking enabled
             RS->>Cohere: rerank(query, topK*2 candidates)
@@ -170,6 +183,37 @@ Implements `RerankingPort`:
 - Endpoint: `POST https://api.cohere.com/v2/rerank`
 - Model: `rerank-english-v3.0`
 - Graceful degradation: returns original candidates on failure
+
+---
+
+## Graph-Augmented Retrieval
+
+When Graph RAG is enabled, search results are augmented with related entities from the knowledge graph.
+
+### Flow
+
+1. After RRF merge, for each top-K result, `RetrievalService` calls `GraphContextPort.findRelatedEntities(filePath, 3)`
+2. Neo4j traverses `(:KnowledgeNode {filePath: "..."})-[:RELATES_TO]->(related)`
+3. Related entity labels are added to `ChunkResult.metadata["relatedEntities"]`
+4. `ContextBuilder` renders them in the prompt: `Related: CLASS: PaymentService`
+
+### Benefits
+
+- **Cross-file discovery**: answers mention related entities even when only one file appears in the chunk results
+- **Relationship-aware answers**: LLM sees inheritance (`EXTENDS`), implementation (`IMPLEMENTS`), and method call (`CALLS`) edges
+- **No additional embedding cost**: graph traversal is sub-millisecond for typical results
+
+### Configuration
+
+```yaml
+eka:
+  graph:
+    enabled: true   # disabled by default; requires Neo4j running
+
+spring:
+  neo4j:
+    uri: bolt://localhost:7687
+```
 
 ---
 

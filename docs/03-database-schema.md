@@ -41,6 +41,7 @@ erDiagram
         varchar content_hash UK
         varchar ingestion_status "DEFAULT 'PENDING'"
         varchar repository
+        varchar team_name
         text api_name
         timestamptz ingested_at
         timestamptz created_at
@@ -58,6 +59,7 @@ erDiagram
         varchar language
         text section
         text api_name
+        varchar team_name
         text service
         varchar version
         varchar owner
@@ -292,3 +294,53 @@ erDiagram
 | created_at | TIMESTAMPTZ  |                                    | Creation timestamp |
 
 **Index:** `idx_source_teams_team_name` on `team_name`
+
+---
+
+## Migration History
+
+| Version | Description |
+|---------|-------------|
+| V1 | Initial schema — core tables + pgvector |
+| V2 | Prompt templates |
+| V3 | Failed jobs / DLQ |
+| V4 | Document metadata (repository, api_name) |
+| V5 | Reranker signals |
+| V6 | Source teams, user team_name |
+| V7 | Team name on document_chunks + documents |
+
+---
+
+## Neo4j Graph Schema (eka-graph)
+
+When Graph RAG is enabled (`eka.graph.enabled: true`), entities are stored in Neo4j.
+
+### Node Label: `KnowledgeNode`
+
+| Property | Type | Description |
+|----------|------|-------------|
+| id | String (PK) | `node_{uuid}` |
+| label | String | Entity name (e.g., `InvoiceService`) |
+| type | String | CLASS, FUNCTION, API, IMPORT |
+| sourceChunkId | String | FK to `document_chunks.id` |
+| filePath | String | Source file path |
+| repository | String | Source repository |
+
+### Relationship Type: `RELATES_TO`
+
+| Direction | Semantics |
+|-----------|-----------|
+| OUTGOING | Source entity → related entity |
+
+Relationship inference rules:
+
+- `EXTENDS` — `class Foo extends Bar` → `Foo -[:RELATES_TO]-> Bar`
+- `IMPLEMENTS` — `class Foo implements Bar` → `Foo -[:RELATES_TO]-> Bar`
+- `CALLS` — `foo.bar()` → caller `foo` -[:RELATES_TO]-> callee `bar`
+
+### Indices (Neo4j)
+
+```cypher
+CREATE INDEX knowledge_node_label IF NOT EXISTS FOR (n:KnowledgeNode) ON (n.label);
+CREATE INDEX knowledge_node_filepath IF NOT EXISTS FOR (n:KnowledgeNode) ON (n.filePath);
+```
