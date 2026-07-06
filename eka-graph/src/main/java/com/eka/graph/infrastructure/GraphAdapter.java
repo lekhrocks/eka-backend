@@ -77,7 +77,7 @@ public class GraphAdapter implements GraphContextPort {
 
             log.debug("Stored {} graph entities for chunk={}", deduped.size(), chunkId);
         } catch (Exception e) {
-            log.warn("Graph storage failed for chunk={}: {}", chunkId, e.getMessage());
+            log.error("Graph storage failed for chunk={}", chunkId, e);
         }
     }
 

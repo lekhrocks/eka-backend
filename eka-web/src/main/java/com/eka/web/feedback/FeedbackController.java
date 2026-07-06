@@ -1,8 +1,8 @@
 package com.eka.web.feedback;
 
 import com.eka.chat.application.service.FeedbackCollector;
+import com.eka.chat.infrastructure.persistence.FeedbackRepository;
 import com.eka.common.domain.model.Feedback;
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,7 +19,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class FeedbackController {
 
-    private final EntityManager entityManager;
+    private final FeedbackRepository feedbackRepository;
     private final FeedbackCollector feedbackCollector;
 
     @PostMapping("/messages/{id}/feedback")
@@ -30,7 +30,7 @@ public class FeedbackController {
                 .rating(request.rating())
                 .comment(request.comment())
                 .build();
-        entityManager.persist(feedback);
+        feedbackRepository.save(feedback);
         if (request.query() != null) {
             feedbackCollector.recordSignal(request.query(), List.of(), request.rating(), null);
         }

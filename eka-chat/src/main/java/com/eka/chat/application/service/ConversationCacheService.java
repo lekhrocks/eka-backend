@@ -8,8 +8,9 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -25,7 +26,7 @@ public class ConversationCacheService {
     private static final Duration TTL = Duration.ofHours(1);
     private static final int MAX_HISTORY = 20;
 
-    private final StringRedisTemplate redisTemplate;
+    private final ReactiveRedisTemplate<String, String> redisTemplate;
     private final MessageRepository messageRepository;
     private final ObjectMapper objectMapper;
     private final MeterRegistry meterRegistry;
@@ -39,33 +40,37 @@ public class ConversationCacheService {
         cacheMisses = Counter.builder("eka.cache.conversation.misses").register(meterRegistry);
     }
 
-    public List<Message> getHistory(UUID conversationId) {
+    public Mono<List<Message>> getHistory(UUID conversationId) {
         String key = KEY_PREFIX + conversationId + HISTORY_SUFFIX;
-        List<String> cached = redisTemplate.opsForList().range(key, 0, MAX_HISTORY - 1);
-        if (cached != null && !cached.isEmpty()) {
-            redisTemplate.expire(key, TTL);
-            cacheHits.increment();
-            return cached.stream().map(this::deserialize).toList();
-        }
-        cacheMisses.increment();
-        // Cache miss: load from DB
-        List<Message> messages = messageRepository
-                .findByConversationIdOrderByCreatedAtAsc(conversationId);
-        if (messages.isEmpty()) return Collections.emptyList();
-        var recent = messages.size() > MAX_HISTORY
-                ? messages.subList(messages.size() - MAX_HISTORY, messages.size())
-                : messages;
-        redisTemplate.opsForList().rightPushAll(key,
-                recent.stream().map(this::serialize).toList());
-        redisTemplate.expire(key, TTL);
-        return recent;
+        return redisTemplate.opsForList().range(key, 0, MAX_HISTORY - 1)
+                .collectList()
+                .filter(l -> !l.isEmpty())
+                .flatMap(cached -> {
+                    cacheHits.increment();
+                    return redisTemplate.expire(key, TTL).thenReturn(
+                            cached.stream().map(this::deserialize).toList());
+                })
+                .switchIfEmpty(Mono.defer(() -> {
+                    cacheMisses.increment();
+                    List<Message> messages = messageRepository
+                            .findByConversationIdOrderByCreatedAtAsc(conversationId);
+                    if (messages.isEmpty()) return Mono.just(Collections.emptyList());
+                    var recent = messages.size() > MAX_HISTORY
+                            ? messages.subList(messages.size() - MAX_HISTORY, messages.size())
+                            : messages;
+                    return redisTemplate.opsForList()
+                            .rightPushAll(key, recent.stream().map(this::serialize).toArray(String[]::new))
+                            .then(redisTemplate.expire(key, TTL))
+                            .thenReturn(recent);
+                }));
     }
 
-    public void addMessage(UUID conversationId, Message message) {
+    public Mono<Void> addMessage(UUID conversationId, Message message) {
         String key = KEY_PREFIX + conversationId + HISTORY_SUFFIX;
-        redisTemplate.opsForList().rightPush(key, serialize(message));
-        redisTemplate.opsForList().trim(key, 0, MAX_HISTORY - 1);
-        redisTemplate.expire(key, TTL);
+        return redisTemplate.opsForList().rightPush(key, serialize(message))
+                .then(redisTemplate.opsForList().trim(key, 0, MAX_HISTORY - 1))
+                .then(redisTemplate.expire(key, TTL))
+                .then();
     }
 
     private String serialize(Message msg) {
