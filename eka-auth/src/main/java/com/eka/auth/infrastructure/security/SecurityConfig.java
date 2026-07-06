@@ -1,6 +1,5 @@
 package com.eka.auth.infrastructure.security;
 
-import com.eka.auth.infrastructure.oauth2.OAuth2LoginSuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -11,7 +10,6 @@ import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
-import org.springframework.security.oauth2.client.web.server.OAuth2AuthorizationRequestRedirectWebFilter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
 import org.springframework.security.web.server.authentication.ServerAuthenticationSuccessHandler;
@@ -19,8 +17,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.server.ServerWebExchange;
-import org.springframework.web.server.session.WebSessionManager;
-import reactor.core.publisher.Mono;
 
 import java.util.Collections;
 import java.util.List;
@@ -47,8 +43,8 @@ public class SecurityConfig {
         http
             .csrf(ServerHttpSecurity.CsrfSpec::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            // ponytail: skip HSTS if behind a reverse proxy that handles it
-            .headers(headers -> headers.cache().disable())
+            // ponytail: skip cache headers if behind a reverse proxy that handles them
+            .headers(ServerHttpSecurity.HeaderSpec::disable)
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(
                     new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -67,13 +63,11 @@ public class SecurityConfig {
             .addFilterAt(jwtAuthFilter, SecurityWebFiltersOrder.AUTHENTICATION);
 
         // Only configure OAuth2 login when a ClientRegistrationRepository is available.
-        if (clientRegistrationRepository.isPresent()) {
-            http.oauth2Login(login -> {
-                login.clientRegistrationRepository(clientRegistrationRepository.get());
-                // Wire the JWT-minting success handler if the bean is present
-                successHandlerOpt.ifPresent(sh -> login.authenticationSuccessHandler(sh));
-            });
-        }
+        clientRegistrationRepository.ifPresent(reactiveClientRegistrationRepository -> http.oauth2Login(login -> {
+            login.clientRegistrationRepository(reactiveClientRegistrationRepository);
+            // Wire the JWT-minting success handler if the bean is present
+            successHandlerOpt.ifPresent(login::authenticationSuccessHandler);
+        }));
 
         return http.build();
     }
