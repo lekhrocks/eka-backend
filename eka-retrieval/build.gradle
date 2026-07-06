@@ -4,5 +4,5 @@ dependencies {
     implementation project(':eka-graph')
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'io.projectreactor:reactor-core'
-    implementation 'com.cohere:cohere-java:1.+'
+    implementation 'com.cohere:cohere-java:1.5.0'
 }
