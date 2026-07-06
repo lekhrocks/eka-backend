@@ -70,7 +70,7 @@ public class SearchCacheService {
         }
     }
 
-    /** Scan cached embeddings for cosine-similarity match. O(n) over cached queries — acceptable for moderate cache sizes. */
+    /** Scan cached embeddings for cosine-similarity match. ponytail: KEYS + O(n) scan, upgrade to SCAN + sorted set when cache exceeds ~1K entries and semantic cache is enabled. */
     @SuppressWarnings("unchecked")
     private <T> Optional<T> findBySimilarQuery(String query, String mode, int size, Class<T> type) {
         try {

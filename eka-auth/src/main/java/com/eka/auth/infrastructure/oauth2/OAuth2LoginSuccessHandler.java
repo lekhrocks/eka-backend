@@ -39,7 +39,7 @@ public class OAuth2LoginSuccessHandler implements ServerAuthenticationSuccessHan
     @Value("${eka.oauth2.frontend-url:http://localhost:5173}")
     private String frontendUrl;
 
-    @Value("${eka.oauth2.token-delivery:redirect}")
+    @Value("${eka.oauth2.token-delivery:json}")
     private String tokenDelivery;
 
     @Value("${eka.oauth2.allowed-frontend-urls:http://localhost:5173,http://localhost:3000}")
@@ -88,6 +88,7 @@ public class OAuth2LoginSuccessHandler implements ServerAuthenticationSuccessHan
     private Mono<Void> jsonResponse(org.springframework.web.server.ServerWebExchange exchange, String token) {
         exchange.getResponse().setStatusCode(HttpStatus.OK);
         exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+        exchange.getResponse().getHeaders().set("Referrer-Policy", "no-referrer");
         String body = "{\"token\":\"" + token + "\"}";
         var buffer = exchange.getResponse().bufferFactory().wrap(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         return exchange.getResponse().writeWith(Mono.just(buffer));

@@ -119,19 +119,20 @@ public class ChatService {
 
                         return queryMono.flatMap(query ->
                                 retrievalService.retrieveHybrid(query, 8)
-                                        .flatMap(chunks -> {
-                                            List<Message> history = conversationCacheService.getHistory(convId);
-                                            String historyStr = formatHistory(history);
-                                            String system = promptBuilder.buildSystem(it);
-                                            String provider = llmRouter.selectProvider(it, userId);
-                                            return contextBuilder.build(chunks, history)
-                                                    .map(context -> {
-                                                        String fullPrompt = context + "\n\n" + historyStr
-                                                                + "\nUser question: " + request.message();
-                                                        return new ChatContext(system, fullPrompt, provider,
-                                                                chunks, Instant.now());
-                                                    });
-                                        }));
+                                        .flatMap(chunks ->
+                                            conversationCacheService.getHistory(convId)
+                                                .flatMap(history -> {
+                                                    String historyStr = formatHistory(history);
+                                                    String system = promptBuilder.buildSystem(it);
+                                                    String provider = llmRouter.selectProvider(it, userId);
+                                                    return contextBuilder.build(chunks, history)
+                                                            .map(context -> {
+                                                                String fullPrompt = context + "\n\n" + historyStr
+                                                                        + "\nUser question: " + request.message();
+                                                                return new ChatContext(system, fullPrompt, provider,
+                                                                        chunks, Instant.now());
+                                                            });
+                                                })));
                     }))
                 .subscribeOn(Schedulers.boundedElastic());
     }
@@ -146,7 +147,7 @@ public class ChatService {
                         convId, UUID.fromString(userId), title,
                         request.message(), answer, citationsJson, tokensUsed, latencyMs))
                 .subscribeOn(Schedulers.boundedElastic())
-                .doOnError(e -> log.error("Failed to persist chat exchange for convId={}", convId, e))
+                .doOnError(e -> log.error("FAILED to persist chat exchange convId={} userId={}: {}", convId, userId, e.getMessage()))
                 .onErrorComplete()
                 .subscribe();
     }

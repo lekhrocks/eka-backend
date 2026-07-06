@@ -60,6 +60,10 @@ public class ConversationService {
         return messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
     }
 
+    public Conversation getConversation(UUID conversationId) {
+        return conversationRepository.findById(conversationId).orElse(null);
+    }
+
     @Transactional
     public Conversation forkConversation(UUID originalId, int atMessageIndex, UUID userId) {
         List<Message> allMessages = messageRepository.findByConversationIdOrderByCreatedAtAsc(originalId);

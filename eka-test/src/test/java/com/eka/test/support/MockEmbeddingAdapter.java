@@ -10,6 +10,6 @@ import reactor.core.publisher.Mono;
 public class MockEmbeddingAdapter implements EmbeddingPort {
     @Override
     public Mono<float[]> embed(String text) {
-        return Mono.just(new float[]{0.0f, 0.1f, 0.2f, 0.3f});
+        return Mono.just(new float[1536]);
     }
 }

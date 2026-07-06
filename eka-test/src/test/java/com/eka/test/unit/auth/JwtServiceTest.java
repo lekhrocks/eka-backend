@@ -26,7 +26,7 @@ class JwtServiceTest {
                 TestJwtKeyInitializer.getPrivateKeyPem(),
                 TestJwtKeyInitializer.getPublicKeyPem(),
                 24L,
-                mock(Environment.class));
+                false);
     }
 
     @Test

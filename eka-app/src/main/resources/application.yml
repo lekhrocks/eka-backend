@@ -1,11 +1,13 @@
 spring:
   application:
     name: eka-backend
+  config:
+    import: optional:configtree:/etc/secrets/
 
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:5432/eka
     username: ${DB_USER:eka}
-    password: ${DB_PASSWORD:secret}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
@@ -58,7 +60,7 @@ spring.neo4j:
   uri: ${NEO4J_URI:bolt://localhost:7687}
   authentication:
     username: ${NEO4J_USERNAME:neo4j}
-    password: ${NEO4J_PASSWORD:password}
+    password: ${NEO4J_PASSWORD}
 
 spring.ai:
   openai:

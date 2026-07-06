@@ -3,6 +3,8 @@ package com.eka.auth.infrastructure.security;
 import com.eka.common.domain.model.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -16,14 +18,14 @@ import java.security.spec.X509EncodedKeySpec;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 
 @Service
 public class JwtService {
 
     private static final String ISSUER = "eka-backend";
     private static final String AUDIENCE = "eka-client";
+
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
 
     private final PrivateKey privateKey;
     private final PublicKey publicKey;
@@ -33,17 +35,18 @@ public class JwtService {
             @Value("${eka.jwt.private-key:#{null}}") String privateKeyPem,
             @Value("${eka.jwt.public-key:#{null}}") String publicKeyPem,
             @Value("${eka.jwt.ttl-hours:24}") long ttlHours,
-            Environment environment) {
+            @Value("${eka.jwt.allow-ephemeral:false}") boolean allowEphemeral) {
         if (privateKeyPem != null && publicKeyPem != null
                 && !privateKeyPem.isBlank() && !publicKeyPem.isBlank()) {
             this.privateKey = parsePrivateKey(privateKeyPem);
             this.publicKey = parsePublicKey(publicKeyPem);
-        } else if (environment.acceptsProfiles(Profiles.of("prod"))) {
+        } else if (!allowEphemeral) {
             throw new IllegalStateException(
-                    "JWT private/public keys not configured in prod profile. "
-                    + "Set eka.jwt.private-key and eka.jwt.public-key.");
+                    "JWT private/public keys not configured. "
+                    + "Set eka.jwt.private-key and eka.jwt.public-key, "
+                    + "or set eka.jwt.allow-ephemeral=true for development.");
         } else {
-            // ponytail: ephemeral dev keys when none configured — OK for dev, not for prod
+            log.warn("Using ephemeral JWT keys — all tokens invalidated on restart. Set eka.jwt.allow-ephemeral=false in production.");
             var gen = ephemeralKeyPair();
             this.privateKey = gen.getPrivate();
             this.publicKey = gen.getPublic();
