@@ -47,11 +47,11 @@ public class TestBeansConfig {
 
     @Bean
     @Primary
-    public JwtService jwtService(Environment environment) {
+    public JwtService jwtService() {
         return new JwtService(
                 TestJwtKeyInitializer.getPrivateKeyPem(),
                 TestJwtKeyInitializer.getPublicKeyPem(),
                 24L,
-                environment);
+                false);
     }
 }

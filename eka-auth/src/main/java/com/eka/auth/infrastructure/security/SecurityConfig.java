@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.server.OAuth2AuthorizationRequestRedirectWebFilter;
 import org.springframework.security.web.server.SecurityWebFilterChain;
@@ -33,6 +34,11 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
 
     @Bean
+    public BCryptPasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
     public SecurityWebFilterChain securityFilterChain(
             ServerHttpSecurity http,
             Optional<ReactiveClientRegistrationRepository> clientRegistrationRepository,
@@ -53,7 +59,8 @@ public class SecurityConfig {
                     // READ_ONLY may only reach the search endpoint;
                     // ADMIN and DEVELOPER are also permitted here.
                     .pathMatchers("/api/v1/search/**").authenticated()
-                    .pathMatchers("/oauth2/**", "/login/**",
+                    .pathMatchers("/api/v1/auth/login", "/api/v1/auth/register",
+                            "/oauth2/**", "/login/**",
                             "/actuator/health", "/actuator/info").permitAll()
                     .anyExchange().authenticated()
             )
