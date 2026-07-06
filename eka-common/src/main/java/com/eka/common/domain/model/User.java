@@ -42,6 +42,9 @@ public class User {
 
     private String provider;
 
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @Column(name = "team_name")
     private String teamName;
 
