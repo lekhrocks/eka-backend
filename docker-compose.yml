@@ -1,3 +1,4 @@
+# Dev-only credentials — change passwords before any non-local use.
 services:
 
   postgres:
@@ -5,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: eka
       POSTGRES_USER: eka
-      POSTGRES_PASSWORD: secret
+      POSTGRES_PASSWORD: secret    # ponytail: dev-only, override for staging/prod
     ports: ["5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -65,7 +66,7 @@ services:
   neo4j:
     image: neo4j:5-community
     environment:
-      NEO4J_AUTH: neo4j/password
+      NEO4J_AUTH: neo4j/password    # ponytail: dev-only, change for non-local
     ports:
       - "7474:7474"   # Browser UI
       - "7687:7687"   # Bolt protocol
