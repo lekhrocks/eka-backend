@@ -113,7 +113,7 @@ Build an internal engineering assistant that lets developers query across:
                            │  REST / SSE
                ┌───────────▼──────────────────────┐
                │       eka-backend                 │
-               │       (Spring Boot 3.5)           │
+               │       (Spring Boot 3.4.x)         │
                │                                   │
                │  ┌─────────────────────────────┐  │
                │  │  eka-web  (controllers/SSE)  │  │
@@ -384,7 +384,7 @@ include(
 ```groovy
 plugins {
     id 'java'
-    id 'org.springframework.boot'     version '3.5.0' apply false
+    id 'org.springframework.boot'     version '3.4.5' apply false
     id 'io.spring.dependency-management' version '1.1.5' apply false
 }
 
@@ -398,7 +398,7 @@ subprojects {
 
     java {
         toolchain {
-            languageVersion = JavaLanguageVersion.of(25)
+            languageVersion = JavaLanguageVersion.of(21)
         }
     }
 
@@ -409,7 +409,7 @@ subprojects {
 
     dependencyManagement {
         imports {
-            mavenBom 'org.springframework.boot:spring-boot-dependencies:3.5.0'
+            mavenBom 'org.springframework.boot:spring-boot-dependencies:3.4.5'
             mavenBom 'org.springframework.ai:spring-ai-bom:1.0.0'
         }
     }
@@ -1176,7 +1176,7 @@ CitationExtractor
 public List<ChunkResult> retrieve(String query, SearchFilters filters, int topK) {
     float[] queryVector = embeddingService.embed(query);
 
-    // Parallel execution using virtual threads (Java 25)
+    // Parallel execution using virtual threads (Java 21+)
     var semanticFuture = CompletableFuture.supplyAsync(
         () -> vectorRepo.findTopK(queryVector, filters, 20));
     var keywordFuture  = CompletableFuture.supplyAsync(
